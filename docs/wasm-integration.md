@@ -20,7 +20,7 @@ Rust 環境がない場合でも、[GitHub Releases](https://github.com/Nagatani
 `.tar.gz` は npm パッケージ形式（`package/` ルート）になっているため、Node.js / Vite プロジェクトから直接インストールできます。
 
 ```bash
-npm install https://github.com/Nagatani/Demitasse/releases/download/v0.4.8/demitasse-wasm-web-v0.4.8.tar.gz
+npm install https://github.com/Nagatani/Demitasse/releases/download/v0.4.9/demitasse-wasm-web-v0.4.9.tar.gz
 ```
 
 静的サイトに配置する場合は `.zip` を展開し、`demitasse_wasm.js` と `demitasse_wasm_bg.wasm` を公開ディレクトリへコピーしてください。
