@@ -95,6 +95,62 @@ impl Analyzer {
         self.resolve_elem_type(ann, span).map_or(Type::Error, ElemType::to_type)
     }
 
+    /// `Function<String>` のように、型引数の数が違っていればエラーにする
+    pub(super) fn check_type_arg_count(&mut self, tr: &TypeRef, span: Span) -> bool {
+        if tr.type_args.is_empty() {
+            return true;
+        }
+        let name = match &tr.base {
+            TypeAnn::Named(n) => n.as_str(),
+            TypeAnn::List | TypeAnn::Set | TypeAnn::Collection | TypeAnn::Optional | TypeAnn::Stream => "List",
+            TypeAnn::Predicate | TypeAnn::Consumer | TypeAnn::Supplier | TypeAnn::Comparator => "List",
+            TypeAnn::UnaryOperator | TypeAnn::BinaryOperator => "List",
+            TypeAnn::Map | TypeAnn::Function => "Map",
+            TypeAnn::BiFunction => "BiFunction",
+            TypeAnn::Runnable => "Runnable",
+            TypeAnn::String | TypeAnn::StringBuilder | TypeAnn::Object => "String",
+            base if base.is_boxed_primitive() => "Integer",
+            _ => return true,
+        };
+        // `List` などの専用の型は、自作のクラスではないことが分かっている
+        let own = matches!(tr.base, TypeAnn::Named(_)).then(|| self.class_name_to_id.get(name).copied()).flatten();
+        let count = match own {
+            _ if self.lookup_type_param(name).is_some() => None,
+            Some(cid) => self.generic_decls.get(&self.origin(cid)).map(|decl| decl.type_params.len()),
+            None => functional::type_param_count(name),
+        };
+        let Some(count) = count.filter(|&n| n != tr.type_args.len()) else { return true };
+        let message = match count {
+            0 => "この型には型引数を付けられません".to_string(),
+            n => format!("型引数の数が違います（{n}個必要ですが、{}個書かれています）", tr.type_args.len()),
+        };
+        if !self.diagnostics.iter().any(|d| d.span == span && d.message == message) {
+            self.error(message, span);
+        }
+        false
+    }
+
+    /// `Comparable` でないことが分かっている型で順序を決めようとしていれば、エラーにする
+    pub(super) fn check_comparable(&mut self, elem: ElemType, method: &str, span: Span) {
+        let ty = elem.to_type();
+        let is_wrong = match ty {
+            Type::Class(c) => !self.classes[c as usize].is_comparable,
+            Type::Array(..) | Type::List(_) | Type::Set(_) | Type::Collection(_) | Type::Map(..) | Type::MapEntry(..) | Type::Optional(_) => true,
+            _ => false,
+        };
+        if is_wrong {
+            let name = self.format_type(ty);
+            self.report_not_comparable(&name, method, span);
+        }
+    }
+
+    pub(super) fn report_not_comparable(&mut self, name: &str, method: &str, span: Span) {
+        let message = format!("'{name}' は Comparable を実装していないので、{method} で順序を決められません（Comparator を渡してください）");
+        if !self.diagnostics.iter().any(|d| d.span == span && d.message == message) {
+            self.error(message, span);
+        }
+    }
+
     /// `A<T extends Number>` に `A<String>` のような、上限に合わない型引数を当てはめていないか。
     /// `is_exact` でなければ `? extends X` の `X` かもしれないので、合うことがありえない型だけを調べる
     pub(super) fn check_bounds(&mut self, cid: u16, args: &[Type], is_exact: bool, span: Span) {

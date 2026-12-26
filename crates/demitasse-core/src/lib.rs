@@ -67,6 +67,18 @@ fn called_mains(tokens: &[lexer::Token]) -> Vec<String> {
     calls.collect()
 }
 
+/// `StrictMath` は、`Math` と同じものとして扱う（同じ名前のクラスを宣言していれば、そのまま）
+fn rename_strict_math(tokens: &mut [lexer::Token]) {
+    let is_name = |t: &lexer::Token| matches!(&t.kind, lexer::TokenKind::Ident(name) if name == "StrictMath");
+    let is_member = |next: Option<&lexer::Token>| next.is_some_and(|t| matches!(t.kind, lexer::TokenKind::Dot | lexer::TokenKind::ColonColon));
+    if tokens.iter().enumerate().any(|(i, t)| is_name(t) && !is_member(tokens.get(i + 1))) {
+        return;
+    }
+    for token in tokens.iter_mut().filter(|t| is_name(t)) {
+        token.kind = lexer::TokenKind::Ident("Math".to_string());
+    }
+}
+
 /// `Iterable` や `Iterator` を自作のクラスで実装するプログラムか。
 /// そうでなければ、`Iterator<String> it = list.iterator();` などは組み込みの型のまま扱う。
 fn uses_prelude(tokens: &[lexer::Token]) -> bool {
@@ -187,6 +199,7 @@ fn compile_marked(files: &[(Option<&str>, &str)]) -> Result<BytecodeProgram, Vec
         if multi {
             span::mark_file(&mut tokens, index + 1);
         }
+        rename_strict_math(&mut tokens);
         merged.has_prelude |= uses_prelude(&tokens);
         merged.uses_callable |=
             tokens.iter().any(|t| matches!(&t.kind, lexer::TokenKind::Ident(name) if name == "Callable"));

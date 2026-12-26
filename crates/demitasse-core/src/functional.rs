@@ -17,7 +17,7 @@ pub fn method_of(interface: &str) -> Option<(&'static str, usize)> {
         "DoubleSupplier" => ("getAsDouble", 0),
         "BooleanSupplier" => ("getAsBoolean", 0),
         "Consumer" | "IntConsumer" | "LongConsumer" | "DoubleConsumer" => ("accept", 1),
-        "BiConsumer" => ("accept", 2),
+        "BiConsumer" | "ObjIntConsumer" | "ObjLongConsumer" | "ObjDoubleConsumer" => ("accept", 2),
         "Predicate" | "IntPredicate" | "LongPredicate" | "DoublePredicate" => ("test", 1),
         "BiPredicate" => ("test", 2),
         "Function" | "UnaryOperator" | "IntFunction" | "LongFunction" | "DoubleFunction" => ("apply", 1),
@@ -31,6 +31,28 @@ pub fn method_of(interface: &str) -> Option<(&'static str, usize)> {
         "ToLongBiFunction" | "LongBinaryOperator" => ("applyAsLong", 2),
         "ToDoubleBiFunction" | "DoubleBinaryOperator" => ("applyAsDouble", 2),
         "Comparator" => ("compare", 2),
+        _ => return None,
+    })
+}
+
+/// 標準ライブラリの型の、型パラメータの数。分からない型は `None`
+pub fn type_param_count(name: &str) -> Option<usize> {
+    Some(match name {
+        "Map" | "HashMap" | "LinkedHashMap" | "TreeMap" | "SortedMap" | "NavigableMap" | "ConcurrentHashMap" | "ConcurrentMap"
+        | "EnumMap" | "Hashtable" | "WeakHashMap" | "IdentityHashMap" | "Map.Entry" | "Entry" | "SimpleEntry"
+        | "SimpleImmutableEntry" | "BiConsumer" | "BiPredicate" | "Function" | "ToIntBiFunction" | "ToLongBiFunction"
+        | "ToDoubleBiFunction" => 2,
+        "BiFunction" | "Collector" => 3,
+        "List" | "ArrayList" | "LinkedList" | "Vector" | "Stack" | "Set" | "HashSet" | "LinkedHashSet" | "TreeSet"
+        | "SortedSet" | "NavigableSet" | "EnumSet" | "Collection" | "Iterable" | "Iterator" | "ListIterator" | "Queue" | "Deque"
+        | "ArrayDeque" | "PriorityQueue" | "Optional" | "Stream" | "Comparator" | "Comparable" | "Class" | "Callable"
+        | "Supplier" | "Consumer" | "Predicate" | "UnaryOperator" | "BinaryOperator" | "IntFunction" | "LongFunction"
+        | "DoubleFunction" | "ToIntFunction" | "ToLongFunction" | "ToDoubleFunction" | "ObjIntConsumer" | "ObjLongConsumer"
+        | "ObjDoubleConsumer" => 1,
+        "String" | "StringBuilder" | "StringBuffer" | "Object" | "Integer" | "Long" | "Short" | "Byte" | "Float" | "Double"
+        | "Boolean" | "Character" | "Number" | "Scanner" | "Random" | "BigDecimal" | "BigInteger" | "IntStream" | "LongStream"
+        | "DoubleStream" | "OptionalInt" | "OptionalLong" | "OptionalDouble" | "LocalDate" | "LocalTime" | "LocalDateTime" => 0,
+        _ if method_of(name).is_some() => 0,
         _ => return None,
     })
 }
@@ -51,6 +73,9 @@ pub fn resolve(interface: &str, args: &[ElemType]) -> Option<Type> {
         "LongConsumer" => Type::Consumer(Long),
         "DoubleConsumer" => Type::Consumer(Double),
         "BiConsumer" => Type::BiConsumer(arg(0), arg(1)),
+        "ObjIntConsumer" => Type::BiConsumer(arg(0), Int),
+        "ObjLongConsumer" => Type::BiConsumer(arg(0), Long),
+        "ObjDoubleConsumer" => Type::BiConsumer(arg(0), Double),
         "Predicate" => Type::Predicate(arg(0)),
         "IntPredicate" => Type::Predicate(Int),
         "LongPredicate" => Type::Predicate(Long),
@@ -141,6 +166,10 @@ fn signature(interface: &str, args: &[TypeAnn]) -> Option<(TypeAnn, Vec<TypeAnn>
         "BinaryOperator" => {
             params[1] = arg(0);
             arg(0)
+        }
+        "ObjIntConsumer" | "ObjLongConsumer" | "ObjDoubleConsumer" => {
+            params[1] = primitive(&interface[3..]).unwrap_or(TypeAnn::Object);
+            Void
         }
         _ if interface.ends_with("Consumer") => Void,
         _ if interface.ends_with("Predicate") => Boolean,

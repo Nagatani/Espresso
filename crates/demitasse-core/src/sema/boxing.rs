@@ -60,12 +60,35 @@ fn holds_elements(ty: Type) -> bool {
 
 /// `size` や `indexOf` のような `int` ではなく、入れておいた要素を返すメソッドか
 fn returns_element(method: &str) -> bool {
-    let prefixes = ["get", "peek", "poll", "remove", "first", "last", "orElse", "compute"];
+    let prefixes = ["get", "peek", "poll", "remove", "first", "last", "orElse", "compute", "floor", "ceiling", "higher", "lower"];
     let names = [
-        "pop", "push", "element", "floor", "ceiling", "higher", "lower", "next", "previous", "max", "min", "merge",
+        "pop", "push", "element", "next", "previous", "max", "min", "merge",
         "put", "putIfAbsent", "replace", "set", "elementAt",
     ];
     prefixes.iter().any(|p| method.starts_with(p)) && method != "lastIndexOf" || names.contains(&method)
+}
+
+/// `map.putIfAbsent(k, v)` や `queue.poll()` のように、入れておいた要素（なければ `null`）を返す呼び出しか。
+/// `list.remove(値)` や `set.remove(値)` のように、`boolean` を返すものは含めない
+pub(super) fn is_element_result(expr: &TypedExpr) -> bool {
+    let (args, is_named) = match &expr.kind {
+        TypedExprKind::CallNative { name, args } => {
+            let method = name.rsplit("::").next().unwrap_or(name);
+            (args, returns_element(method) && !method.starts_with("getAs"))
+        }
+        TypedExprKind::CallBuiltin { builtin, args } => {
+            use BuiltinId::*;
+            (args, matches!(builtin, ListGet | ListSet | ListRemove | MapGet | MapGetOrDefault | MapPut | MapRemove | OptGet))
+        }
+        _ => return false,
+    };
+    let holds = |ty: Type| match ty {
+        Type::List(e) | Type::Collection(e) | Type::Set(e) | Type::Optional(e) => e.to_type() == expr.ty,
+        Type::Map(k, v) => k.to_type() == expr.ty || v.to_type() == expr.ty,
+        Type::MapEntry(k, v) => k.to_elem().to_type() == expr.ty || v.to_elem().to_type() == expr.ty,
+        _ => holds_elements(ty),
+    };
+    is_named && is_value_type(expr.ty) && args.first().is_some_and(|a| holds(a.ty))
 }
 
 pub(super) fn is_value_type(ty: Type) -> bool {
