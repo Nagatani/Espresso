@@ -1060,7 +1060,8 @@ impl Analyzer {
                         ty,
                         line,
                     };
-                } else if matches!(other.ty, Type::Function(_, _)) {
+                } else if let Type::Function(_, key_ty) = other.ty {
+                    self.check_comparable(key_ty, "thenComparing", key.span);
                     other = builtin(BuiltinId::CompComparing, vec![other], ty)?;
                 }
                 let other = self.coerce_for_assignment(other, ty, key.span, &format!("{} の引数", name));

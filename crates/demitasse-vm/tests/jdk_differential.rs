@@ -32169,6 +32169,386 @@ System.out.write(67);
 "###,
         expected_output: "Ba\nclass java.io.PrintStream\ntruejava.lang.NullPointerException\n",
     },
+    PositiveCase {
+        name: "issue257_null_comparison",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+Map.Entry<Integer, Long> e = new TreeMap<Integer, Long>().firstEntry();
+IO.println(e == null);
+Map<String, Integer> m = new HashMap<>();
+if (m.putIfAbsent("a", 1) == null) IO.println("new");
+if (null != m.putIfAbsent("a", 2)) IO.println("dup");
+Integer a = 1000;
+m.put("k", 1000);
+IO.println(m.get("k").equals(a));
+IO.println(m.put("k", 1) == 1000);
+Deque<Character> d = new ArrayDeque<>();
+d.push('a');
+IO.println(d.peek() == 'a');
+IO.println(d.poll() == null);
+IO.println(d.poll() == null);
+Iterator<Integer> it = List.of(1).iterator();
+IO.println(it.next() == null);
+List<Boolean> bl = new ArrayList<>(Arrays.asList(null, true));
+IO.println(bl.remove(0) == null);
+IO.println(bl.getFirst() == null);
+Queue<Integer> q = new PriorityQueue<>();
+IO.println(q.poll() == null);
+IO.println(Collections.max(List.of(1, 2)) == null);
+
+}
+"###,
+        expected_output: "true\nnew\ndup\ntrue\ntrue\ntrue\nfalse\ntrue\nfalse\ntrue\nfalse\ntrue\nfalse\n",
+    },
+    PositiveCase {
+        name: "issue257_tree_null_comparison",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+TreeMap<Integer, Long> t = new TreeMap<>(Map.of(1, 1000L, 5, 2000L));
+IO.println(t.floorKey(0) == null);
+IO.println(t.ceilingKey(9) == null);
+IO.println(t.higherKey(1) != null);
+IO.println(t.lowerEntry(1) == null);
+IO.println(t.pollFirstEntry() != null);
+IO.println(t.firstKey() == null);
+TreeSet<Integer> s = new TreeSet<>(Set.of(3));
+IO.println(s.higher(3) == null);
+IO.println(s.lower(9) != null);
+IO.println(s.first() == null);
+IO.println(t.floorKey(6) == 5);
+
+}
+"###,
+        expected_output: "true\ntrue\ntrue\ntrue\ntrue\nfalse\ntrue\ntrue\nfalse\ntrue\n",
+    },
+    PositiveCase {
+        name: "issue258_obj_int_consumer",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+ObjIntConsumer<String> a = (s, n) -> IO.println(s + n);
+a.accept("x", 2);
+ObjLongConsumer<String> b = (s, n) -> IO.println(s + n);
+b.accept("x", 2L);
+ObjDoubleConsumer<String> c = (s, n) -> IO.println(s + n);
+c.accept("x", 2.5);
+
+}
+"###,
+        expected_output: "x2\nx2\nx2.5\n",
+    },
+    PositiveCase {
+        name: "issue258_strict_math",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+IO.println(StrictMath.sqrt(4) + StrictMath.max(1, 2) + StrictMath.abs(-3) + StrictMath.PI + StrictMath.pow(2, 3) + StrictMath.floor(2.5) + StrictMath.round(2.5));
+IO.println(IntStream.of(-1, 2).map(StrictMath::abs).sum());
+double r = StrictMath.random();
+IO.println(r < 1);
+IO.println(StrictMath.E + StrictMath.floorMod(-1, 3) + StrictMath.hypot(3, 4) + StrictMath.addExact(1, 2) + StrictMath.sinh(0));
+
+}
+"###,
+        expected_output: "23.141592653589793\n3\ntrue\n12.718281828459045\n",
+    },
+    PositiveCase {
+        name: "issue258_type_arguments",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+Map<String, BiConsumer<String, Integer>> m = new HashMap<>();
+m.put("a", (s, n) -> IO.println(s + n));
+m.get("a").accept("q", 1);
+List<IntConsumer> l = List.of(x -> IO.println(x));
+l.get(0).accept(3);
+l.forEach(c -> c.accept(4));
+IntPredicate[] ps = {x -> x > 0, x -> x < 0};
+IO.println(ps[1].test(1));
+Function<Integer, IntPredicate> gt = n -> x -> x > n;
+IO.println(IntStream.range(0, 5).filter(gt.apply(2)).count());
+
+}
+"###,
+        expected_output: "q1\n3\n4\nfalse\n2\n",
+    },
+    PositiveCase {
+        name: "issue258_own_strict_math",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+class StrictMath { static int sqrt(int x) { return x + 1;
+} } void main() { IO.println(StrictMath.sqrt(4));
+IO.println(Math.sqrt(4));
+}
+"###,
+        expected_output: "5\n2.0\n",
+    },
+    PositiveCase {
+        name: "issue259_comparable_keys",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+class B { String n;
+int k;
+boolean f;
+LocalDate d;
+BigDecimal bd;
+E e;
+E getE() { return e;
+} } enum E { X } class C implements Comparable<C> { public int compareTo(C o) { return 0;
+} } class D extends C { } void main() { List<B> l = new ArrayList<>();
+l.sort(Comparator.comparing(b -> b.n));
+l.sort(Comparator.comparing(b -> b.k));
+l.sort(Comparator.comparing(b -> b.f));
+l.sort(Comparator.comparing(b -> b.d));
+l.sort(Comparator.comparing(b -> b.bd));
+l.sort(Comparator.comparing(b -> b.e));
+l.sort(Comparator.comparing(B::getE));
+List<C> c = new ArrayList<>();
+c.sort(Comparator.naturalOrder());
+c.sort(null);
+Collections.sort(c);
+List<D> d = new ArrayList<>();
+Collections.sort(d);
+d.sort(Comparator.reverseOrder());
+d.sort(Comparator.naturalOrder());
+List<E> e = new ArrayList<>();
+Collections.sort(e);
+e.sort(Collections.reverseOrder());
+l.sort(Comparator.comparing(b -> b.n, Comparator.reverseOrder()));
+IO.println("ok");
+}
+"###,
+        expected_output: "ok\n",
+    },
+    PositiveCase {
+        name: "issue259_generic_sort",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+static <T extends Comparable<T>> void s(List<T> l) { Collections.sort(l);
+l.sort(Comparator.naturalOrder());
+l.sort(Comparator.comparing(x -> x));
+IO.println(Collections.max(l));
+} static <T extends Comparable<? super T>> T m(Collection<T> c) { return Collections.max(c);
+} static <K, V extends Comparable<V>> void e(Map<K, V> m) { List<Map.Entry<K, V>> l = new ArrayList<>(m.entrySet());
+l.sort(Map.Entry.comparingByValue());
+l.sort(Comparator.comparing(x -> x.getValue()));
+l.sort(Comparator.comparing(Map.Entry::getValue));
+IO.println(l);
+} void main() { s(new ArrayList<>(List.of(2, 1)));
+IO.println(m(List.of(1, 2)));
+e(Map.of("a", 1));
+List<LocalDate> d = new ArrayList<>();
+Collections.sort(d);
+List<BigInteger> b = new ArrayList<>();
+Collections.sort(b);
+b.sort(Comparator.naturalOrder());
+List list = new ArrayList();
+Collections.sort(list);
+List<Boolean> bb = new ArrayList<>();
+Collections.sort(bb);
+}
+"###,
+        expected_output: "2\n2\n[a=1]\n",
+    },
+    PositiveCase {
+        name: "issue259_comparable_interface",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+interface Sh extends Comparable<Sh> { int a();
+default int compareTo(Sh o) { return a() - o.a();
+} } record R(int a) implements Sh { } void main() { List<Sh> l = new ArrayList<>(List.of(new R(2), new R(1)));
+Collections.sort(l);
+IO.println(l);
+List<R> r = new ArrayList<>(List.of(new R(2), new R(1)));
+Collections.sort(r);
+r.sort(Comparator.naturalOrder());
+l.sort(Comparator.comparing(x -> x));
+IO.println(r);
+}
+"###,
+        expected_output: "[R[a=1], R[a=2]]\n[R[a=1], R[a=2]]\n",
+    },
+    PositiveCase {
+        name: "issue259_comparable_box",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+class Box<T extends Comparable<T>> implements Comparable<Box<T>> { T v;
+Box(T v) { this.v = v;
+} public int compareTo(Box<T> o) { return v.compareTo(o.v);
+} public String toString() { return "" + v;
+} } void main() { List<Box<Integer>> l = new ArrayList<>(List.of(new Box<>(2), new Box<>(1)));
+Collections.sort(l);
+IO.println(l);
+l.sort(Comparator.reverseOrder());
+IO.println(l + "" + Collections.max(l));
+l.sort(Comparator.comparing(b -> b.v));
+IO.println(l);
+}
+"###,
+        expected_output: "[1, 2]\n[2, 1]2\n[1, 2]\n",
+    },
+    PositiveCase {
+        name: "issue259_bounded_sort",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+abstract class S { int k;
+} class T1 extends S implements Comparable<T1> { public int compareTo(T1 o) { return 0;
+} } static <T extends S & Comparable<T>> void f(List<T> l) { Collections.sort(l);
+l.sort(Comparator.naturalOrder());
+IO.println(l.size());
+} static <E> void g(List<E> l, Comparator<? super E> c) { l.sort(c.reversed());
+Collections.sort(l, c);
+IO.println(l);
+} void main() { f(new ArrayList<>(List.of(new T1())));
+g(new ArrayList<>(List.of(1, 3, 2)), Comparator.naturalOrder());
+}
+"###,
+        expected_output: "1\n[1, 2, 3]\n",
+    },
+    PositiveCase {
+        name: "issue259_own_function",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+class Function<T> { T v;
+Function(T v) { this.v = v;
+} } class Outer<T> { class In { T t;
+} In mk() { return new In();
+} static class Nest<A, B> { A a;
+B b;
+} } record List2<A, B, C>(A a, B b, C c) { } void main() { Function<String> f = new Function<>("a");
+IO.println(f.v);
+Outer<String> o = new Outer<>();
+IO.println(o.mk().t);
+Outer.Nest<String, Integer> n = new Outer.Nest<>();
+IO.println(n.a);
+List2<Integer, String, List<Function<String>>> l = new List2<>(1, "x", List.of(f));
+IO.println(l.a() + l.b());
+}
+"###,
+        expected_output: "a\nnull\nnull\n1x\n",
+    },
 ];
 
 /// 異常系コーパス:
@@ -48240,6 +48620,306 @@ import java.nio.charset.*;
 import java.util.*;
 
 void main() { int n = System.in.read();
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue257_remove_value_null",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+List<Integer> l = new ArrayList<>();
+IO.println(l.remove("a") == null);
+
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue257_size_null",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+Map<String, Integer> m = new HashMap<>();
+IO.println(m.size() == null);
+
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue257_get_as_int_null",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+IO.println(OptionalInt.of(1).getAsInt() == null);
+
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue259_function_one_arg",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+Function<String> f = null;
+
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue259_list_two_args",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+List<String, String> m = null;
+
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue259_bi_function_two_args",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+BiFunction<Integer, Integer> m = null;
+
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue259_field_function",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+class A { Function<Integer> f;
+} void main() { }
+"###,
+    },
+    NegativeCase {
+        name: "issue259_nested_function",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+List<Function<String>> l = null;
+
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue259_int_predicate_arg",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+IntPredicate<Integer> s = null;
+
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue259_own_class_args",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+class A<T> { } void main() { A<String, String> a = null;
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue259_sort_objects",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+Collections.sort(new ArrayList<Object>());
+
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue259_sort_arrays",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+void main() throws Exception {
+List<int[]> l = new ArrayList<>();
+Collections.sort(l);
+
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue259_natural_order",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+class A { } void main() { List<A> l = new ArrayList<>();
+l.sort(Comparator.naturalOrder());
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue259_comparing_key",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+class A { } class B { String n;
+A a;
+} void main() { List<B> l = new ArrayList<>();
+l.sort(Comparator.comparing(b -> b.a));
+}
+"###,
+    },
+    NegativeCase {
+        name: "issue259_then_comparing_key",
+        source: r###"import java.io.*;
+import java.math.*;
+import java.nio.charset.*;
+import java.text.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import java.util.stream.*;
+
+class A { } class B { String n;
+A a;
+} void main() { List<B> l = new ArrayList<>();
+l.sort(Comparator.comparing((B b) -> b.n).thenComparing(b -> b.a));
 }
 "###,
     },

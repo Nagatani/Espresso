@@ -532,6 +532,7 @@ impl Type {
                 | Type::Collection(_)
                 | Type::Set(_)
                 | Type::Map(_, _)
+                | Type::MapEntry(_, _)
                 | Type::Optional(_)
                 | Type::Stream(_)
                 | Type::StringBuilder

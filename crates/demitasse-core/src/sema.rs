@@ -6406,8 +6406,8 @@ impl Analyzer {
                             call
                         }
                     }
-                } else if ((boxed_l.is_some() || self.is_boxed_value(&tl)) && tr.ty == Type::Null)
-                    || ((boxed_r.is_some() || self.is_boxed_value(&tr)) && tl.ty == Type::Null)
+                } else if ((boxed_l.is_some() || self.is_boxed_value(&tl) || boxing::is_element_result(&tl)) && tr.ty == Type::Null)
+                    || ((boxed_r.is_some() || self.is_boxed_value(&tr) || boxing::is_element_result(&tr)) && tl.ty == Type::Null)
                 {
                     TypedExpr {
                         kind: TypedExprKind::Binary {
@@ -7014,6 +7014,7 @@ impl Analyzer {
                     Some(Type::Comparator(e)) => e,
                     _ => ElemType::Object,
                 };
+                self.check_comparable(elem, &format!("Comparator.{name}"), span);
                 return TypedExpr {
                     kind: TypedExprKind::CallNative {
                         name: format!("Comparator::{}", name),
@@ -7075,6 +7076,9 @@ impl Analyzer {
                         ty: Type::Comparator(actual_elem),
                         line,
                     };
+                }
+                if name == "comparing" {
+                    self.check_comparable(key_elem, "Comparator.comparing", span);
                 }
                 return TypedExpr {
                     kind: TypedExprKind::CallBuiltin {
@@ -13346,6 +13350,9 @@ impl Analyzer {
         allow_void: bool,
         allow_var: bool,
     ) -> Type {
+        if !self.check_type_arg_count(tr, span) {
+            return Type::Error;
+        }
         if (1..=2).contains(&tr.dims)
             && matches!(
                 tr.base,
@@ -13541,6 +13548,8 @@ impl Analyzer {
                             if let Some(bc) = BuiltinClass::from_name(name) {
                                 Type::Builtin(bc)
                             } else if let Some(ty) = Type::exception(name) {
+                                ty
+                            } else if let Some(ty) = functional::resolve(name, &[]) {
                                 ty
                             } else {
                                 self.error(format!("未定義の型 '{}' です", name), span);
@@ -14710,13 +14719,13 @@ impl Analyzer {
             })
             .collect();
         if let ("Collections", "sort" | "min" | "max", [list]) = (class_name, method, &typed_args[..]) {
-            if let Type::List(ElemType::Class(c)) | Type::Set(ElemType::Class(c)) = list.ty {
-                if !self.classes[c as usize].is_comparable {
-                    let name = self.format_type(Type::Class(c));
-                    self.error(
-                        format!("'{name}' は Comparable を実装していないので、Collections.{method} で順序を決められません（Comparator を渡してください）"),
-                        span,
-                    );
+            if let Type::List(e) | Type::Collection(e) | Type::Set(e) = list.ty {
+                // 要素の型が分からないときも `Object` になるので、`new ArrayList<Object>()` と書いてあるときだけ調べる
+                let is_object = matches!(&args[0].kind, ExprKind::NewList { elem_ty: Some(TypeAnn::Object), .. });
+                if is_object && e == ElemType::Object {
+                    self.report_not_comparable("Object", &format!("Collections.{method}"), span);
+                } else {
+                    self.check_comparable(e, &format!("Collections.{method}"), span);
                 }
             }
         }

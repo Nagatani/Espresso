@@ -149,7 +149,7 @@ impl Analyzer {
             ("Period", "parse", [_]) => (&[Type::String], of(BuiltinClass::Period)),
             ("Character", "isSpaceChar" | "isIdeographic" | "isISOControl" | "isTitleCase" | "isDefined", [_]) => (&[Type::Int], Type::Boolean),
             ("Character", "getType", [_]) => (&[Type::Int], Type::Int),
-            ("Math" | "StrictMath", "sinh" | "cosh" | "tanh" | "log1p" | "expm1", [_]) => {
+            ("Math", "sinh" | "cosh" | "tanh" | "log1p" | "expm1", [_]) => {
                 return Some(self.native_with(format!("Math::{name}"), Vec::new(), args, &[Type::Double], Type::Double, span));
             }
             _ => return None,
