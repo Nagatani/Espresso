@@ -22,7 +22,7 @@ python3 tools/textbook-check/check.py path/to/techbook-java-primer
 
 対応しないフォルダーと理由は、スクリプトの `SKIPPED` に書いてあります。違いが出たら、直すか、理由を付けて `SKIPPED` に加えます。
 
-v0.4.7 での結果は次のとおりです（努力目標は v0.3.0 で測ったもの）。
+v0.4.8 での結果は次のとおりです（努力目標は v0.3.0 で測ったもの）。
 
 | 対象 | JDK 25 と同じ結果 |
 | --- | --- |
